@@ -1,0 +1,12 @@
+.DS_Store
+*.log
+.env
+
+build/
+dist/
+node_modules/
+
+agent/build/
+server/dist/
+server/node_modules/
+web/dist/
