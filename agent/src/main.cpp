@@ -8,8 +8,9 @@
 namespace {
 volatile std::sig_atomic_t shouldRun = 1;
 constexpr ma_uint32 kSampleRate = 48000;
-constexpr ma_uint32 kOutputIntervalFrames = kSampleRate / 5;
+constexpr ma_uint32 kOutputIntervalFrames = kSampleRate / 10;
 constexpr ma_uint32 kPitchWindowFrames = 4096;
+constexpr float kMinimumPitchRms = 0.003f;
 
 struct NoteInfo {
     const char* name;
@@ -64,7 +65,7 @@ float estimatePitch(const float* samples, ma_uint32 sampleCount, ma_uint32 sampl
         return 0.0f;
     }
 
-    // Standard open-string guitar tuning runs from E2 to E4, so this searches a little wider.
+    // Focus on standard open-string guitar tuning first: E2 to E4, with a little margin.
     constexpr float kMinFrequency = 70.0f;
     constexpr float kMaxFrequency = 400.0f;
 
@@ -113,7 +114,7 @@ float estimatePitch(const float* samples, ma_uint32 sampleCount, ma_uint32 sampl
     }
 
     // Weak matches are usually silence, noise, or non-pitched input.
-    constexpr float kMinimumConfidence = 0.35f;
+    constexpr float kMinimumConfidence = 0.55f;
     if (bestLag == 0 || bestScore < kMinimumConfidence) {
         return 0.0f;
     }
@@ -164,7 +165,8 @@ void audioCallback(ma_device* device, void* output, const void* input, ma_uint32
         const bool clipping = peak >= 0.98f;
         float frequency = 0.0f;
 
-        if (pitchBufferCount == kPitchWindowFrames) {
+        // Skip pitch detection for very quiet input; otherwise ambient noise can look like a note.
+        if (rms >= kMinimumPitchRms && pitchBufferCount == kPitchWindowFrames) {
             static float pitchWindow[kPitchWindowFrames] = {};
 
             // The pitch buffer is circular, so copy it into oldest-to-newest order.
@@ -208,6 +210,8 @@ void audioCallback(ma_device* device, void* output, const void* input, ma_uint32
 }
 
 int main() {
+    std::setvbuf(stdout, nullptr, _IONBF, 0);
+
     std::signal(SIGINT, handleSignal);
     std::signal(SIGTERM, handleSignal);
 
