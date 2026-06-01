@@ -20,7 +20,7 @@ float estimatePitch(const float* samples, ma_uint32 sampleCount, ma_uint32 sampl
         return 0.0f;
     }
 
-    // Standard guitar tuning runs from E2 to E4, so this searches a little wider.
+    // Standard open-string guitar tuning runs from E2 to E4, so this searches a little wider.
     constexpr float kMinFrequency = 70.0f;
     constexpr float kMaxFrequency = 400.0f;
 
@@ -118,13 +118,36 @@ void audioCallback(ma_device* device, void* output, const void* input, ma_uint32
     if (framesCollected >= kOutputIntervalFrames) {
         const float rms = std::sqrt(sumSquares / static_cast<float>(framesCollected));
         const bool clipping = peak >= 0.98f;
+        float frequency = 0.0f;
 
-        std::printf(
-            "{\"rms\":%.6f,\"peak\":%.6f,\"clipping\":%s}\n",
-            rms,
-            peak,
-            clipping ? "true" : "false"
-        );
+        if (pitchBufferCount == kPitchWindowFrames) {
+            static float pitchWindow[kPitchWindowFrames] = {};
+
+            // The pitch buffer is circular, so copy it into oldest-to-newest order.
+            for (ma_uint32 i = 0; i < kPitchWindowFrames; i++) {
+                const ma_uint32 sourceIndex = (pitchBufferIndex + i) % kPitchWindowFrames;
+                pitchWindow[i] = pitchBuffer[sourceIndex];
+            }
+
+            frequency = estimatePitch(pitchWindow, kPitchWindowFrames, kSampleRate);
+        }
+
+        if (frequency > 0.0f) {
+            std::printf(
+                "{\"frequency\":%.2f,\"rms\":%.6f,\"peak\":%.6f,\"clipping\":%s}\n",
+                frequency,
+                rms,
+                peak,
+                clipping ? "true" : "false"
+            );
+        } else {
+            std::printf(
+                "{\"frequency\":null,\"rms\":%.6f,\"peak\":%.6f,\"clipping\":%s}\n",
+                rms,
+                peak,
+                clipping ? "true" : "false"
+            );
+        }
 
         sumSquares = 0.0f;
         peak = 0.0f;
