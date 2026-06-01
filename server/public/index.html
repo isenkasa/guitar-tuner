@@ -7,9 +7,13 @@
     <style>
       :root {
         color-scheme: dark;
-        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-        background: #111;
-        color: #f5f5f5;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #101214;
+        color: #f4f1ea;
+      }
+
+      * {
+        box-sizing: border-box;
       }
 
       body {
@@ -17,84 +21,280 @@
         min-height: 100vh;
         display: grid;
         place-items: center;
-        background: #111;
+        background:
+          linear-gradient(180deg, rgba(255, 255, 255, 0.04), transparent 34%),
+          #101214;
       }
 
       main {
-        width: min(520px, calc(100vw - 32px));
+        width: min(760px, calc(100vw - 32px));
+      }
+
+      header {
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 18px;
       }
 
       h1 {
-        margin: 0 0 24px;
-        font-size: 24px;
-        font-weight: 700;
-      }
-
-      dl {
-        display: grid;
-        grid-template-columns: 1fr auto;
-        gap: 12px 20px;
         margin: 0;
-        padding: 24px;
-        border: 1px solid #333;
-        border-radius: 8px;
-        background: #1b1b1b;
-      }
-
-      dt {
-        color: #aaa;
-      }
-
-      dd {
-        margin: 0;
-        font-variant-numeric: tabular-nums;
-      }
-
-      .note {
-        font-size: 64px;
-        font-weight: 800;
+        font-size: 28px;
         line-height: 1;
       }
 
-      .warning {
-        margin-top: 16px;
-        min-height: 24px;
-        color: #ffb86b;
-        font-weight: 700;
+      .agent {
+        color: #9da3aa;
+        font-size: 14px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .panel {
+        padding: 28px;
+        border: 1px solid #2b3135;
+        border-radius: 8px;
+        background: #181b1f;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+      }
+
+      .readout {
+        display: grid;
+        grid-template-columns: minmax(170px, 0.7fr) minmax(260px, 1fr);
+        gap: 28px;
+        align-items: center;
+      }
+
+      .note {
+        margin: 0;
+        font-size: clamp(88px, 22vw, 150px);
+        font-weight: 850;
+        line-height: 0.9;
+        letter-spacing: 0;
+      }
+
+      .status {
+        margin-top: 14px;
+        color: #7bd88f;
+        font-size: 22px;
+        font-weight: 750;
+      }
+
+      .status.flat,
+      .status.sharp {
+        color: #ffbd69;
+      }
+
+      .status.unknown {
+        color: #9da3aa;
+      }
+
+      .meter {
+        position: relative;
+        height: 88px;
+        border-bottom: 2px solid #3b434a;
+      }
+
+      .meter::before {
+        content: "";
+        position: absolute;
+        left: 50%;
+        bottom: 0;
+        width: 2px;
+        height: 72px;
+        background: #7bd88f;
+      }
+
+      .needle {
+        position: absolute;
+        left: 50%;
+        bottom: 0;
+        width: 3px;
+        height: 82px;
+        background: #f4f1ea;
+        transform: translateX(-50%);
+        transition: transform 120ms ease;
+      }
+
+      .ticks {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 8px;
+        color: #9da3aa;
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px 22px;
+        margin-top: 28px;
+      }
+
+      .metric label {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        color: #c6cbd0;
+        font-size: 14px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .bar {
+        height: 8px;
+        margin-top: 8px;
+        overflow: hidden;
+        border-radius: 999px;
+        background: #2b3135;
+      }
+
+      .bar span {
+        display: block;
+        width: 0%;
+        height: 100%;
+        background: #65b7ff;
+        transition: width 120ms ease;
+      }
+
+      .strings {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 8px;
+        margin-top: 26px;
+      }
+
+      .string {
+        min-height: 56px;
+        padding: 10px;
+        border: 1px solid #2b3135;
+        border-radius: 8px;
+        background: #121518;
+        color: #9da3aa;
+        text-align: center;
+      }
+
+      .string strong {
+        display: block;
+        color: #f4f1ea;
+        font-size: 20px;
+        line-height: 1.1;
+      }
+
+      .string.active {
+        border-color: #7bd88f;
+        background: #203329;
+        color: #b7e8c1;
+      }
+
+      .message {
+        min-height: 26px;
+        margin: 18px 0 0;
+        color: #ffbd69;
+        font-weight: 750;
+      }
+
+      @media (max-width: 640px) {
+        body {
+          place-items: start center;
+          padding: 20px 0;
+        }
+
+        header,
+        .readout {
+          display: block;
+        }
+
+        .meter {
+          margin-top: 26px;
+        }
+
+        .metrics {
+          grid-template-columns: 1fr;
+        }
+
+        .strings {
+          grid-template-columns: repeat(3, 1fr);
+        }
       }
     </style>
   </head>
   <body>
     <main>
-      <h1>myGTuner</h1>
-      <dl>
-        <dt>Current Note</dt>
-        <dd id="note" class="note">--</dd>
-        <dt>Status</dt>
-        <dd id="status">Unknown</dd>
-        <dt>Cents</dt>
-        <dd id="cents">--</dd>
-        <dt>Frequency</dt>
-        <dd id="frequency">--</dd>
-        <dt>Input Level</dt>
-        <dd id="rms">0%</dd>
-        <dt>Peak</dt>
-        <dd id="peak">0%</dd>
-        <dt>Clipping</dt>
-        <dd id="clipping">No</dd>
-      </dl>
-      <p id="message" class="warning"></p>
+      <header>
+        <h1>myGTuner</h1>
+        <div id="agent" class="agent">waiting</div>
+      </header>
+
+      <section class="panel" aria-label="Tuner">
+        <div class="readout">
+          <div>
+            <p id="note" class="note">--</p>
+            <div id="status" class="status unknown">Unknown</div>
+          </div>
+
+          <div>
+            <div class="meter" aria-hidden="true">
+              <span id="needle" class="needle"></span>
+            </div>
+            <div class="ticks">
+              <span>-50</span>
+              <span>0 cents</span>
+              <span>+50</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="metrics">
+          <div class="metric">
+            <label><span>Cents</span><strong id="cents">--</strong></label>
+            <div class="bar"><span id="centsBar"></span></div>
+          </div>
+          <div class="metric">
+            <label><span>Frequency</span><strong id="frequency">--</strong></label>
+            <div class="bar"><span id="frequencyBar"></span></div>
+          </div>
+          <div class="metric">
+            <label><span>Input Level</span><strong id="rms">0%</strong></label>
+            <div class="bar"><span id="rmsBar"></span></div>
+          </div>
+          <div class="metric">
+            <label><span>Peak</span><strong id="peak">0%</strong></label>
+            <div class="bar"><span id="peakBar"></span></div>
+          </div>
+        </div>
+
+        <div id="strings" class="strings"></div>
+        <p id="message" class="message"></p>
+      </section>
     </main>
 
     <script>
-      const note = document.querySelector("#note");
-      const status = document.querySelector("#status");
-      const cents = document.querySelector("#cents");
-      const frequency = document.querySelector("#frequency");
-      const rms = document.querySelector("#rms");
-      const peak = document.querySelector("#peak");
-      const clipping = document.querySelector("#clipping");
-      const message = document.querySelector("#message");
+      const standardStrings = [
+        { label: "6th", note: "E2" },
+        { label: "5th", note: "A2" },
+        { label: "4th", note: "D3" },
+        { label: "3rd", note: "G3" },
+        { label: "2nd", note: "B3" },
+        { label: "1st", note: "E4" }
+      ];
+
+      const elements = {
+        agent: document.querySelector("#agent"),
+        note: document.querySelector("#note"),
+        status: document.querySelector("#status"),
+        cents: document.querySelector("#cents"),
+        centsBar: document.querySelector("#centsBar"),
+        frequency: document.querySelector("#frequency"),
+        frequencyBar: document.querySelector("#frequencyBar"),
+        rms: document.querySelector("#rms"),
+        rmsBar: document.querySelector("#rmsBar"),
+        peak: document.querySelector("#peak"),
+        peakBar: document.querySelector("#peakBar"),
+        needle: document.querySelector("#needle"),
+        strings: document.querySelector("#strings"),
+        message: document.querySelector("#message")
+      };
 
       const statusLabels = {
         flat: "Flat",
@@ -103,42 +303,72 @@
         unknown: "Unknown"
       };
 
+      elements.strings.innerHTML = standardStrings
+        .map((string) => `<div class="string" data-note="${string.note}"><strong>${string.note}</strong>${string.label}</div>`)
+        .join("");
+
+      function clamp(value, min, max) {
+        return Math.min(max, Math.max(min, value));
+      }
+
       function percent(value) {
-        return `${Math.round(value * 100)}%`;
+        return `${Math.round(clamp(value, 0, 1) * 100)}%`;
       }
 
       function signed(value) {
         return value > 0 ? `+${value.toFixed(1)}` : value.toFixed(1);
       }
 
-      async function updateReading() {
-        const response = await fetch("/api/current");
-        const reading = await response.json();
+      function setBar(element, value) {
+        element.style.width = `${clamp(value, 0, 100)}%`;
+      }
 
-        note.textContent = reading.note ?? "--";
-        status.textContent = statusLabels[reading.status] ?? "Unknown";
-        cents.textContent = reading.cents === null ? "--" : signed(reading.cents);
-        frequency.textContent = reading.frequency === null ? "--" : `${reading.frequency.toFixed(2)} Hz`;
-        rms.textContent = percent(reading.rms);
-        peak.textContent = percent(reading.peak);
-        clipping.textContent = reading.clipping ? "Yes" : "No";
+      function renderReading(reading) {
+        const cents = reading.cents === null ? 0 : clamp(reading.cents, -50, 50);
+        const note = reading.note ?? "--";
+        const status = reading.status ?? "unknown";
+
+        elements.agent.textContent = "live";
+        elements.note.textContent = note;
+        elements.status.textContent = statusLabels[status] ?? "Unknown";
+        elements.status.className = `status ${status}`;
+        elements.cents.textContent = reading.cents === null ? "--" : signed(reading.cents);
+        elements.frequency.textContent = reading.frequency === null ? "--" : `${reading.frequency.toFixed(2)} Hz`;
+        elements.rms.textContent = percent(reading.rms);
+        elements.peak.textContent = percent(reading.peak);
+
+        elements.needle.style.transform = `translateX(calc(-50% + ${cents * 2.4}px))`;
+        setBar(elements.centsBar, Math.abs(cents) * 2);
+        setBar(elements.frequencyBar, reading.frequency === null ? 0 : (reading.frequency / 400) * 100);
+        setBar(elements.rmsBar, reading.rms * 100);
+        setBar(elements.peakBar, reading.peak * 100);
+
+        document.querySelectorAll(".string").forEach((string) => {
+          string.classList.toggle("active", string.dataset.note === reading.note);
+        });
 
         if (reading.clipping) {
-          message.textContent = "Input is clipping. Lower your gain.";
-        } else if (reading.status === "flat") {
-          message.textContent = "Flat - tune up";
-        } else if (reading.status === "sharp") {
-          message.textContent = "Sharp - tune down";
-        } else if (reading.status === "in_tune") {
-          message.textContent = "In tune";
+          elements.message.textContent = "Input is clipping. Lower your gain.";
+        } else if (status === "flat") {
+          elements.message.textContent = "Flat - tune up";
+        } else if (status === "sharp") {
+          elements.message.textContent = "Sharp - tune down";
+        } else if (status === "in_tune") {
+          elements.message.textContent = "In tune";
         } else {
-          message.textContent = "";
+          elements.message.textContent = "";
         }
+      }
+
+      async function updateReading() {
+        const response = await fetch("/api/current");
+        renderReading(await response.json());
       }
 
       setInterval(() => {
         updateReading().catch(() => {
-          message.textContent = "Waiting for tuner data.";
+          elements.agent.textContent = "offline";
+          elements.message.textContent = "Waiting for tuner data.";
         });
       }, 100);
 

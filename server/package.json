@@ -4,9 +4,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "tsc",
+    "build": "npm run build:agent && npm run build:server",
+    "build:agent": "clang++ -std=c++17 ../agent/src/main.cpp -I../agent/vendor -framework CoreAudio -framework AudioToolbox -framework AudioUnit -framework CoreFoundation -o ../agent/tuner-agent",
+    "build:server": "tsc",
     "start": "node dist/index.js",
-    "dev": "tsx src/index.ts"
+    "dev": "npm run build:agent && tsx src/index.ts"
   },
   "devDependencies": {
     "@types/node": "^22.15.30",
