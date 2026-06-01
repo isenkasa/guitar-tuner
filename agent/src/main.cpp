@@ -15,6 +15,68 @@ void handleSignal(int) {
     shouldRun = 0;
 }
 
+float estimatePitch(const float* samples, ma_uint32 sampleCount, ma_uint32 sampleRate) {
+    if (samples == nullptr || sampleRate == 0 || sampleCount < 1024) {
+        return 0.0f;
+    }
+
+    // Standard guitar tuning runs from E2 to E4, so this searches a little wider.
+    constexpr float kMinFrequency = 70.0f;
+    constexpr float kMaxFrequency = 400.0f;
+
+    // Frequency and lag move in opposite directions: higher notes have shorter lags.
+    ma_uint32 minLag = static_cast<ma_uint32>(sampleRate / kMaxFrequency);
+    ma_uint32 maxLag = static_cast<ma_uint32>(sampleRate / kMinFrequency);
+
+    if (minLag < 1) {
+        minLag = 1;
+    }
+    if (maxLag >= sampleCount) {
+        maxLag = sampleCount - 1;
+    }
+    if (minLag > maxLag) {
+        return 0.0f;
+    }
+
+    float bestScore = 0.0f;
+    ma_uint32 bestLag = 0;
+
+    for (ma_uint32 lag = minLag; lag <= maxLag; lag++) {
+        float correlation = 0.0f;
+        float currentEnergy = 0.0f;
+        float delayedEnergy = 0.0f;
+
+        // Compare the waveform with a delayed copy of itself at this lag.
+        for (ma_uint32 i = 0; i + lag < sampleCount; i++) {
+            const float current = samples[i];
+            const float delayed = samples[i + lag];
+
+            correlation += current * delayed;
+            currentEnergy += current * current;
+            delayedEnergy += delayed * delayed;
+        }
+
+        if (correlation <= 0.0f || currentEnergy <= 0.0f || delayedEnergy <= 0.0f) {
+            continue;
+        }
+
+        // Normalize the score so volume changes do not dominate pitch detection.
+        const float score = correlation / std::sqrt(currentEnergy * delayedEnergy);
+        if (score > bestScore) {
+            bestScore = score;
+            bestLag = lag;
+        }
+    }
+
+    // Weak matches are usually silence, noise, or non-pitched input.
+    constexpr float kMinimumConfidence = 0.35f;
+    if (bestLag == 0 || bestScore < kMinimumConfidence) {
+        return 0.0f;
+    }
+
+    return static_cast<float>(sampleRate) / static_cast<float>(bestLag);
+}
+
 void audioCallback(ma_device* device, void* output, const void* input, ma_uint32 frameCount) {
     (void)device;
     (void)output;
