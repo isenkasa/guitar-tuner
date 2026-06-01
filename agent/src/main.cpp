@@ -11,8 +11,52 @@ constexpr ma_uint32 kSampleRate = 48000;
 constexpr ma_uint32 kOutputIntervalFrames = kSampleRate / 5;
 constexpr ma_uint32 kPitchWindowFrames = 4096;
 
+struct NoteInfo {
+    const char* name;
+    int octave;
+    float cents;
+    const char* status;
+};
+
 void handleSignal(int) {
     shouldRun = 0;
+}
+
+NoteInfo mapFrequencyToNote(float frequency) {
+    static constexpr const char* kNoteNames[] = {
+        "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"
+    };
+
+    // A4 is the tuning reference: 440 Hz is MIDI note 69.
+    constexpr float kReferenceFrequency = 440.0f;
+    constexpr int kReferenceMidiNote = 69;
+
+    // Convert frequency to the nearest chromatic MIDI note number.
+    const int midiNote = static_cast<int>(
+        std::round(kReferenceMidiNote + 12.0f * std::log2(frequency / kReferenceFrequency))
+    );
+
+    int noteIndex = midiNote % 12;
+    if (noteIndex < 0) {
+        noteIndex += 12;
+    }
+
+    // MIDI octave numbering starts at C-1, so middle C is C4 at MIDI 60.
+    const int octave = midiNote / 12 - 1;
+
+    // Convert the nearest MIDI note back to frequency so we can measure tuning error.
+    const float nearestFrequency = kReferenceFrequency *
+        std::pow(2.0f, static_cast<float>(midiNote - kReferenceMidiNote) / 12.0f);
+    const float cents = 1200.0f * std::log2(frequency / nearestFrequency);
+
+    const char* status = "in_tune";
+    if (cents < -5.0f) {
+        status = "flat";
+    } else if (cents > 5.0f) {
+        status = "sharp";
+    }
+
+    return {kNoteNames[noteIndex], octave, cents, status};
 }
 
 float estimatePitch(const float* samples, ma_uint32 sampleCount, ma_uint32 sampleRate) {
@@ -133,16 +177,22 @@ void audioCallback(ma_device* device, void* output, const void* input, ma_uint32
         }
 
         if (frequency > 0.0f) {
+            const NoteInfo note = mapFrequencyToNote(frequency);
+
             std::printf(
-                "{\"frequency\":%.2f,\"rms\":%.6f,\"peak\":%.6f,\"clipping\":%s}\n",
+                "{\"frequency\":%.2f,\"note\":\"%s%d\",\"cents\":%.2f,\"status\":\"%s\",\"rms\":%.6f,\"peak\":%.6f,\"clipping\":%s}\n",
                 frequency,
+                note.name,
+                note.octave,
+                note.cents,
+                note.status,
                 rms,
                 peak,
                 clipping ? "true" : "false"
             );
         } else {
             std::printf(
-                "{\"frequency\":null,\"rms\":%.6f,\"peak\":%.6f,\"clipping\":%s}\n",
+                "{\"frequency\":null,\"note\":null,\"cents\":null,\"status\":\"unknown\",\"rms\":%.6f,\"peak\":%.6f,\"clipping\":%s}\n",
                 rms,
                 peak,
                 clipping ? "true" : "false"
